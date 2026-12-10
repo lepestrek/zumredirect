@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Приєднатися до Zoom</title>
+<style>
+:root{--bg:#f2f4f8;--card:#fff;--ink:#1b2230;--mute:#667085;--acc:#2563eb}
+@media(prefers-color-scheme:dark){:root{--bg:#10141b;--card:#1a212c;--ink:#e8ecf3;--mute:#98a2b3;--acc:#4f83f5}}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--ink);font:16px system-ui,sans-serif;padding:16px}
+main{background:var(--card);border-radius:16px;padding:28px 22px;max-width:380px;width:100%;text-align:center;box-shadow:0 4px 24px #0002}
+h1{font-size:20px;margin:0 0 6px}p{color:var(--mute);margin:6px 0 18px}
+a.btn{display:block;background:var(--acc);color:#fff;text-decoration:none;font-weight:600;padding:15px;border-radius:12px;margin-bottom:12px}
+a.alt{color:var(--acc);font-size:14px}
+</style></head><body><main>
+<h1 id="t">Відкриваю Zoom…</h1>
+<p id="s">Якщо програма не відкрилась сама, натисніть кнопку.</p>
+<a class="btn" id="open" href="#">Відкрити Zoom</a>
+<a class="alt" id="web" href="#">Не виходить? Увійти через браузер</a>
+</main>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search);
+  var id = (q.get('id') || '').replace(/\D/g, ''), pwd = q.get('pwd') || '', name = q.get('n') || '';
+  var scheme = q.get('p') === 'm' ? 'zoomus' : 'zoommtg';
+  if (!/^\d{9,12}$/.test(id)) {
+    document.getElementById('t').textContent = 'Некоректне посилання';
+    document.getElementById('s').textContent = 'Поверніться в Telegram і натисніть кнопку ще раз.';
+    document.getElementById('open').style.display = document.getElementById('web').style.display = 'none';
+    return;
+  }
+  var tail = '?confno=' + id + (pwd ? '&pwd=' + encodeURIComponent(pwd) : '') + (name ? '&uname=' + encodeURIComponent(name) : '');
+  var app = scheme + '://zoom.us/join' + tail;   // збирається лише схема Zoom, чужих адрес сторінка не відкриває
+  document.getElementById('open').href = app;
+  document.getElementById('web').href = 'https://zoom.us/wc/join/' + id + (pwd ? '?pwd=' + encodeURIComponent(pwd) : '');
+  setTimeout(function () { location.href = app; }, 300);
+})();
+</script></body></html>
