@@ -16,20 +16,48 @@ a.alt{color:var(--acc);font-size:14px}
 <a class="alt" id="web" href="#">Не виходить? Увійти через браузер</a>
 </main>
 <script>
+// Збирає посилання для потрібної платформи.
+//  • ПК (Windows/macOS/Linux): zoommtg://  (як було)
+//  • Android: intent:// — Chrome і вбудований браузер Telegram блокують «голі» власні схеми,
+//             а intent:// відкриває додаток і сам переходить у веб-клієнт, якщо Zoom не встановлено
+//  • iPhone/iPad: zoomus:// — мобільна схема Zoom; на iOS її треба відкривати лише натисканням кнопки
+function buildLinks(id, pwd, name, env) {
+  var ua = env.ua || '';
+  var isAndroid = /Android/i.test(ua);
+  // iPadOS у режимі «сайт для ПК» видає себе за Mac, тому додатково дивимось на сенсорний екран
+  var isIOS = /iPhone|iPad|iPod/i.test(ua) || (env.platform === 'MacIntel' && env.touch > 1);
+  var tail = '?confno=' + id + (pwd ? '&pwd=' + encodeURIComponent(pwd) : '') + (name ? '&uname=' + encodeURIComponent(name) : '');
+  var web = 'https://zoom.us/wc/join/' + id + (pwd ? '?pwd=' + encodeURIComponent(pwd) : '');
+  var app;
+  if (isAndroid) {
+    app = 'intent://zoom.us/join' + tail + '#Intent;scheme=zoomus;package=us.zoom.videomeetings;S.browser_fallback_url=' + encodeURIComponent(web) + ';end';
+  } else if (isIOS) {
+    app = 'zoomus://zoom.us/join' + tail;
+  } else {
+    app = (env.p === 'm' ? 'zoomus' : 'zoommtg') + '://zoom.us/join' + tail;
+  }
+  return { app: app, web: web, mobile: isAndroid || isIOS, auto: !isIOS };
+}
+
 (function () {
   var q = new URLSearchParams(location.search);
   var id = (q.get('id') || '').replace(/\D/g, ''), pwd = q.get('pwd') || '', name = q.get('n') || '';
-  var scheme = q.get('p') === 'm' ? 'zoomus' : 'zoommtg';
   if (!/^\d{9,12}$/.test(id)) {
     document.getElementById('t').textContent = 'Некоректне посилання';
     document.getElementById('s').textContent = 'Поверніться в Telegram і натисніть кнопку ще раз.';
     document.getElementById('open').style.display = document.getElementById('web').style.display = 'none';
     return;
   }
-  var tail = '?confno=' + id + (pwd ? '&pwd=' + encodeURIComponent(pwd) : '') + (name ? '&uname=' + encodeURIComponent(name) : '');
-  var app = scheme + '://zoom.us/join' + tail;   // збирається лише схема Zoom, чужих адрес сторінка не відкриває
-  document.getElementById('open').href = app;
-  document.getElementById('web').href = 'https://zoom.us/wc/join/' + id + (pwd ? '?pwd=' + encodeURIComponent(pwd) : '');
-  setTimeout(function () { location.href = app; }, 300);
+  var L = buildLinks(id, pwd, name, {
+    ua: navigator.userAgent, platform: navigator.platform, touch: navigator.maxTouchPoints || 0, p: q.get('p')
+  });
+  document.getElementById('open').href = L.app;
+  document.getElementById('web').href = L.web;
+  if (L.mobile) {
+    // На телефонах автоматичний перехід без дотику часто блокується, тож просимо натиснути кнопку
+    document.getElementById('t').textContent = 'Готово до входу';
+    document.getElementById('s').textContent = 'Натисніть «Відкрити Zoom». Потрібен встановлений додаток Zoom.';
+  }
+  if (L.auto) setTimeout(function () { location.href = L.app; }, 300);
 })();
 </script></body></html>
