@@ -49,7 +49,11 @@ function buildLinks(id, pwd, name, env) {
 // Зворотний відлік: коли час вийшов, пробуємо закрити вкладку.
 // Відлік іде за годинником (а не за кількістю тіків), тому в згорнутій вкладці теж закінчується вчасно.
 function startCloseTimer(seconds, onTick, onEnd, T) {
-  T = T || { now: function () { return Date.now(); }, every: setInterval, clear: clearInterval };
+  T = T || {
+    now: function () { return Date.now(); },
+    every: function (f, ms) { return setInterval(f, ms); },   // обгортки: прямий T.every = setInterval дає «Illegal invocation»
+    clear: function (id) { clearInterval(id); }
+  };
   var end = T.now() + seconds * 1000, id = null, finished = false;
   function tick() {
     var left = Math.ceil((end - T.now()) / 1000);
@@ -61,14 +65,14 @@ function startCloseTimer(seconds, onTick, onEnd, T) {
   id = T.every(tick, 250); onTick(seconds);
 }
 
-startCloseTimer(30, function (left) {
+try { startCloseTimer(30, function (left) {
   document.getElementById('sec').textContent = left;
 }, function () {
   try { window.close(); } catch (e) {}   // спрацює лише там, де браузер дозволяє скриптам закривати вкладку
   setTimeout(function () {                // якщо вкладка ще тут — браузер не дозволив
     document.getElementById('timer').textContent = 'Автоматично закрити не вдалося — закрийте вкладку вручну.';
   }, 400);
-});
+}); } catch (e) { /* таймер необов'язковий: сторінка має працювати й без нього */ }
 
 (function () {
   var q = new URLSearchParams(location.search);
